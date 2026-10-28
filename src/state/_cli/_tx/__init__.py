@@ -34,4 +34,7 @@ def add_arguments_tx(parser: ap.ArgumentParser):
 
     add_arguments_infer(subparsers.add_parser("infer"))
     add_arguments_preprocess_train(subparsers.add_parser("preprocess_train"))
+    # Retained locally: upstream removed preprocess_infer in v0.11.x, but the CxP /
+    # Kang external-validation workflow depends on it. The module is self-contained
+    # (stdlib + scipy/anndata/numpy only), so it carries forward unchanged.
     add_arguments_preprocess_infer(subparsers.add_parser("preprocess_infer"))

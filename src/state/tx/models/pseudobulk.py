@@ -9,7 +9,6 @@ from geomloss import SamplesLoss
 
 from .base import PerturbationModel
 from .decoders import FinetuneVCICountsDecoder
-from .decoders_nb import NBDecoder, nb_nll
 from .utils import build_mlp, get_activation_class, get_transformer_backbone
 
 logger = logging.getLogger(__name__)
@@ -105,45 +104,96 @@ class PseudobulkPerturbationModel(PerturbationModel):
             # actually just set this to a relu for now
             self.relu = torch.nn.ReLU()
 
-        if kwargs.get("nb_decoder", False):
-            self.gene_decoder = NBDecoder(
-                latent_dim=self.output_dim + (self.batch_dim or 0),
-                gene_dim=gene_dim,
-                hidden_dims=[512, 512, 512],
-                dropout=self.dropout,
-            )
-
         control_pert = kwargs.get("control_pert", "non-targeting")
         if kwargs.get("finetune_vci_decoder", False):
-            gene_names = []
+            # Prefer the gene names supplied by the data module (aligned to training output)
+            gene_names = self.gene_names
+            if gene_names is None:
+                raise ValueError(
+                    "finetune_vci_decoder=True but model.gene_names is None. "
+                    "Please provide gene_names via data module var_dims."
+                )
 
-            if output_space == "gene":
-                # hvg's but for which dataset?
-                if "DMSO_TF" in control_pert:
-                    gene_names = np.load(
-                        "/large_storage/ctc/userspace/aadduri/datasets/tahoe_19k_to_2k_names.npy", allow_pickle=True
-                    )
-                elif "non-targeting" in control_pert:
-                    temp = ad.read_h5ad("/large_storage/ctc/userspace/aadduri/datasets/hvg/replogle/jurkat.h5")
-                    gene_names = temp.var.index.values
-            else:
-                assert output_space == "all"
-                if "DMSO_TF" in control_pert:
-                    gene_names = np.load(
-                        "/large_storage/ctc/userspace/aadduri/datasets/tahoe_19k_names.npy", allow_pickle=True
-                    )
-                elif "non-targeting" in control_pert:
-                    # temp = ad.read_h5ad('/scratch/ctc/ML/vci/paper_replogle/jurkat.h5')
-                    # gene_names = temp.var.index.values
-                    temp = ad.read_h5ad("/large_storage/ctc/userspace/aadduri/cross_dataset/replogle/jurkat.h5")
-                    gene_names = temp.var.index.values
-
+            n_genes = len(gene_names)
+            logger.info(
+                f"Initializing FinetuneVCICountsDecoder with {n_genes} genes (output_space={output_space}; "
+                + ("HVG subset" if output_space == "gene" else "all genes")
+                + ")"
+            )
             self.gene_decoder = FinetuneVCICountsDecoder(
                 genes=gene_names,
-                # latent_dim=self.output_dim + (self.batch_dim or 0),
+                checkpoint=kwargs.get("vci_checkpoint", None),
             )
 
         print(self)
+
+    def _decoder_in_features(self) -> Optional[int]:
+        """
+        Best-effort inspection of the decoder's expected input dimensionality.
+        Returns None if it cannot be determined reliably.
+        """
+        gd = self.gene_decoder
+        if gd is None:
+            return None
+        # LatentToGeneDecoder (non-residual): has .decoder (Sequential) starting with Linear
+        if hasattr(gd, "decoder") and isinstance(getattr(gd, "decoder"), nn.Sequential):
+            seq = gd.decoder
+            for m in seq:
+                if isinstance(m, nn.Linear):
+                    return m.in_features
+            return None
+        # LatentToGeneDecoder (residual): has .blocks (ModuleList) of Sequentials, first starts with Linear
+        if hasattr(gd, "blocks"):
+            blocks = getattr(gd, "blocks")
+            if len(blocks) > 0 and isinstance(blocks[0], nn.Sequential) and isinstance(blocks[0][0], nn.Linear):
+                return blocks[0][0].in_features
+            return None
+        # Decoder implementations can expose .encoder (Sequential) starting with Linear
+        if hasattr(gd, "encoder") and isinstance(getattr(gd, "encoder"), nn.Sequential):
+            seq = gd.encoder
+            for m in seq:
+                if isinstance(m, nn.Linear):
+                    return m.in_features
+            return None
+        return None
+
+    def _maybe_concat_batch(self, latent: torch.Tensor, batch: torch.Tensor, padded: bool) -> torch.Tensor:
+        """
+        Concatenate batch covariates to the latent only if the decoder expects them.
+        This avoids shape mismatches at inference when loading a checkpointed decoder
+        that was trained without batch concatenation.
+        """
+        if self.gene_decoder is None or self.batch_dim is None:
+            return latent
+
+        expected_in = self._decoder_in_features()
+        last_dim = latent.size(-1)
+
+        # Prepare batch tensor to match latent shape
+        if latent.dim() == 2:
+            batch_var = batch.reshape(latent.shape[0], -1)
+        else:
+            batch_var = batch.reshape(latent.shape[0], latent.shape[1], -1)
+
+        # Decide whether to concatenate based on the decoder's input expectation
+        if expected_in is None:
+            # Fallback to previous behavior: concatenate for non-VCI decoders
+            return torch.cat([latent, batch_var], dim=-1)
+
+        if expected_in == last_dim:
+            # Decoder expects just the latent; do NOT concat
+            return latent
+        elif expected_in == last_dim + batch_var.size(-1):
+            # Decoder expects latent + batch covariates; concat
+            return torch.cat([latent, batch_var], dim=-1)
+        else:
+            # Mismatch: give a clear error message to guide the user
+            raise RuntimeError(
+                f"Decoder input dim mismatch: got latent size {last_dim}"
+                f" (batch_dim={batch_var.size(-1)}), but decoder expects {expected_in}."
+                " This usually means the checkpointed decoder was trained without"
+                " concatenating batch covariates, while predict is attempting to."
+            )
 
     def _build_networks(self):
         """
@@ -281,23 +331,16 @@ class PseudobulkPerturbationModel(PerturbationModel):
             # with torch.no_grad():
             #     latent_preds = pred.detach()  # Detach to prevent gradient flow back to main model
 
-            batch_var = batch["batch"].reshape(latent_preds.shape[0], latent_preds.shape[1], -1)
-            # concatenate on the last axis
-            if self.batch_dim is not None and not isinstance(self.gene_decoder, FinetuneVCICountsDecoder):
-                latent_preds = torch.cat([latent_preds, batch_var], dim=-1)
+            if not isinstance(self.gene_decoder, FinetuneVCICountsDecoder):
+                latent_preds = self._maybe_concat_batch(latent_preds, batch["batch"], padded=True)
 
-            if isinstance(self.gene_decoder, NBDecoder):
-                mu, theta = self.gene_decoder(latent_preds)
-                gene_targets = batch["pert_cell_counts"].reshape_as(mu)
-                decoder_loss = nb_nll(gene_targets, mu, theta)
+            pert_cell_counts_preds = self.gene_decoder(latent_preds)
+            if padded:
+                gene_targets = gene_targets.reshape(-1, self.cell_sentence_len, self.gene_decoder.gene_dim())
             else:
-                pert_cell_counts_preds = self.gene_decoder(latent_preds)
-                if padded:
-                    gene_targets = gene_targets.reshape(-1, self.cell_sentence_len, self.gene_decoder.gene_dim())
-                else:
-                    gene_targets = gene_targets.reshape(1, -1, self.gene_decoder.gene_dim())
+                gene_targets = gene_targets.reshape(1, -1, self.gene_decoder.gene_dim())
 
-                decoder_loss = self.loss_fn(pert_cell_counts_preds, gene_targets).mean()
+            decoder_loss = self.loss_fn(pert_cell_counts_preds, gene_targets).mean()
 
             # Log decoder loss
             self.log("decoder_loss", decoder_loss)
@@ -314,8 +357,8 @@ class PseudobulkPerturbationModel(PerturbationModel):
         target = batch["pert_cell_emb"]
         target = target.reshape(-1, self.cell_sentence_len, self.output_dim)
 
-        loss = self.loss_fn(pred, target).mean()
-        self.log("val_loss", loss)
+        loss = torch.nanmean(self.loss_fn(pred, target))
+        self.log("val_loss", loss, on_step=False, on_epoch=True, prog_bar=True, logger=True)
 
         if self.gene_decoder is not None and "pert_cell_counts" in batch:
             gene_targets = batch["pert_cell_counts"]
@@ -323,17 +366,15 @@ class PseudobulkPerturbationModel(PerturbationModel):
             # Get model predictions from validation step
             latent_preds = pred
 
-            if isinstance(self.gene_decoder, NBDecoder):
-                mu, theta = self.gene_decoder(latent_preds)
-                gene_targets = batch["pert_cell_counts"].reshape_as(mu)
-                decoder_loss = nb_nll(gene_targets, mu, theta)
-            else:
-                pert_cell_counts_preds = self.gene_decoder(latent_preds)  # verify this is automatically detached
+            # Match decoder input dims
+            if not isinstance(self.gene_decoder, FinetuneVCICountsDecoder):
+                latent_preds = self._maybe_concat_batch(latent_preds, batch["batch"], padded=True)
+            pert_cell_counts_preds = self.gene_decoder(latent_preds)
 
-                # Get decoder predictions
-                pert_cell_counts_preds = pert_cell_counts_preds.reshape(-1, self.cell_sentence_len, self.gene_dim)
-                gene_targets = gene_targets.reshape(-1, self.cell_sentence_len, self.gene_dim)
-                decoder_loss = self.loss_fn(pert_cell_counts_preds, gene_targets).mean()
+            # Get decoder predictions
+            pert_cell_counts_preds = pert_cell_counts_preds.reshape(-1, self.cell_sentence_len, self.gene_dim)
+            gene_targets = gene_targets.reshape(-1, self.cell_sentence_len, self.gene_dim)
+            decoder_loss = self.loss_fn(pert_cell_counts_preds, gene_targets).mean()
 
             # Log the validation metric
             self.log("decoder_val_loss", decoder_loss)
@@ -368,18 +409,10 @@ class PseudobulkPerturbationModel(PerturbationModel):
         basal_hvg = batch.get("ctrl_cell_counts", None)
 
         if self.gene_decoder is not None:
-            if latent_output.dim() == 2:
-                batch_var = batch["batch"].reshape(latent_output.shape[0], -1)
-            else:
-                batch_var = batch["batch"].reshape(latent_output.shape[0], latent_output.shape[1], -1)
-            # concatenate on the last axis
-            if self.batch_dim is not None and not isinstance(self.gene_decoder, FinetuneVCICountsDecoder):
-                latent_output = torch.cat([latent_output, batch_var], dim=-1)
-            if isinstance(self.gene_decoder, NBDecoder):
-                mu, _ = self.gene_decoder(latent_output)
-                pert_cell_counts_preds = mu
-            else:
-                pert_cell_counts_preds = self.gene_decoder(latent_output)
+            # Only concat batch covariates if decoder expects them
+            if not isinstance(self.gene_decoder, FinetuneVCICountsDecoder):
+                latent_output = self._maybe_concat_batch(latent_output, batch["batch"], padded=padded)
+            pert_cell_counts_preds = self.gene_decoder(latent_output)
             output_dict["pert_cell_counts_preds"] = pert_cell_counts_preds
 
         return output_dict
