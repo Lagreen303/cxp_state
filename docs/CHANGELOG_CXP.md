@@ -156,6 +156,53 @@ allocation at 0% CPU until the wall clock stopped it. The memory floor is set by
 400 GB that `scripts/hpc/run_train_state.sh` requests.
 
 
+### 2026-10-28 - [UPGRADE] Merged upstream v0.11.1
+
+**Merge commit:** `9d86ddf` (snapshot `d444357`, rollback tag `pre-v0.11.1-upgrade` at `b7f88aa`)
+**Version:** 0.9.31 -> 0.11.1. Upstream `state` was merged first (`87d9ed5`).
+
+Five conflicts; resolutions:
+
+- `.gitignore`, `README.md` -> **ours** (the fork ignore file is a superset of upstream's
+  except `uv.lock`, which is tracked deliberately).
+- `src/state/_cli/_tx/__init__.py` -> hand-merged: kept the best-effort `_predict` guard
+  AND restored the `preprocess_infer` import and subcommand registration.
+- `src/state/_cli/_tx/_predict.py` -> per-block. Blocks 1-2 take upstream, which
+  reimplemented the local `normalize_batch_labels` as `_cli/_tx/_utils.py`
+  `normalize_batch_labels(values, batch_size)` plus `get_batch_labels`. Block 3 takes
+  **ours**: the local `cfg_batch_col` / `batch_obs_key` lines are consumed by surrounding
+  auto-merged code, so upstream's empty side would raise `NameError` at runtime.
+- `src/state/tx/models/state_transition.py` -> **rebuilt from upstream v0.11.1** with the
+  two CxP edits re-applied, rather than resolving markers. Verified on the new base:
+  `torch.nn.Identity()` present (1), `use_final_bottleneck` referenced (4), the old
+  `or self.gene_decoder is None` clause absent (0).
+
+> **Upstream deleted `_cli/_tx/_preprocess_infer.py` in v0.11.x** and removed the
+> subcommand; control-template construction was folded into `tx infer` (now 999 lines, with
+> `--control-pert`, `--celltype-col`, `--batch-col`, `--celltypes`, `--all-perts`,
+> `--min-cells`, `--max-cells`). The Kang workflow depends on `preprocess_infer`, so the
+> 167-line module was **restored** and re-registered. It imports nothing from `state`
+> (argparse, typing, scipy, anndata, numpy only), so it carries forward unchanged.
+> Migrating to upstream's reworked `tx infer` remains an open option and would need its own
+> validation that control grouping matches.
+
+**`cxp_sm.yaml` regenerated** from the new `state_sm.yaml`. Upstream changed only four keys:
+`nb_decoder` removed, `mmd_num_chunks: 1` and `randomize_mmd_chunks: false` added, and
+**`bidirectional_attention: false -> true`**. `hidden_dim`, layer counts, heads,
+`cell_set_len`, loss and `predict_residual` are unchanged.
+
+> Bidirectional attention is the right inductive bias for an unordered cell set, but it
+> means the upgraded model attends differently from the one smoke-tested at `0.9.31`.
+> **The 200-step result (val_loss 0.1521 @ step 99) was produced on the OLD base and does
+> not transfer** - re-smoke-test before reading anything into it.
+
+**Dependencies** moved: `cell-load >=0.8.3 -> >=0.10.4`, `cell-eval >=0.5.22 -> >=0.8.1`,
+`requires-python >=3.10 -> >=3.11`. `scFMs/state` is synced and verified
+(arc-state 0.11.1, cell-load 0.10.4, cell-eval 0.8.2, torch 2.8.0, Python 3.11.13;
+`state tx` exposes train/predict/infer/preprocess_train/preprocess_infer).
+**`cxp_state` has NOT been synced yet.**
+
+
 ---
 
 ## Proposed - NOT applied
