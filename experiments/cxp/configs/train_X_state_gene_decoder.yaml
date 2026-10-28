@@ -1,7 +1,7 @@
 # Nested X_state with gene decoder (standard cxp_nested toml). Separate run dir for tx predict in gene space.
 training:
   data:
-    toml_config_path: "/iridisfs/ddnb/Luke/scFMs/cxp_state/experiments/cxp/tomls/cxp_nested_X_state.toml"
+    toml_config_path: "/iridisfs/ddnb/Luke/scFMs/state/experiments/cxp/tomls/cxp_nested_X_state.toml"
     embed_key: "X_state"
     output_space: "all"
     num_workers: 8
@@ -24,5 +24,5 @@ training:
     project: "vcc"
     entity: "arcinstitute"
   output:
-    output_dir: "/iridisfs/ddnb/Luke/scFMs/cxp_state/experiments/cxp/X_state_gene_decoder"
+    output_dir: "/iridisfs/ddnb/Luke/scFMs/state/experiments/cxp/X_state_gene_decoder"
     name: "run_cxp_X_state_gene_decoder"

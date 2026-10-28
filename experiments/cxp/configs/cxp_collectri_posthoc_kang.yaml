@@ -1,5 +1,5 @@
 # Kang external posthoc after state tx infer (pathway decode / UMAP / cell-eval).
-run_dir: /iridisfs/ddnb/Luke/scFMs/cxp_state/experiments/cxp/CollecTRI/run_cxp_v2_collectri
+run_dir: /iridisfs/ddnb/Luke/scFMs/state/experiments/cxp/CollecTRI/run_cxp_v2_collectri
 eval_dir: /iridisfs/ddnb/Luke/cellxpathway/outputs/kang_state/v2_collectri/posthoc
 eval_label: kang_external_infer
 checkpoint_step: 0

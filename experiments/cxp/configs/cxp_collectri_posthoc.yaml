@@ -1,5 +1,5 @@
 # CollecTRI posthoc: latent predict → pathway decode → UMAP / cell-eval.
-run_dir: /iridisfs/ddnb/Luke/scFMs/cxp_state/experiments/cxp/CollecTRI/run_cxp_v2_collectri
+run_dir: /iridisfs/ddnb/Luke/scFMs/state/experiments/cxp/CollecTRI/run_cxp_v2_collectri
 test_h5ad: /iridisfs/ddnb/Luke/cellxpathway/outputs/v2/v2_collectri/h5ad/test1_x_cxp.h5ad
 cellxpathway_root: /iridisfs/ddnb/Luke/cellxpathway
 encode_config: configs/v2/encode_v2_collectri.yaml

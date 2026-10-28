@@ -1,0 +1,23 @@
+# SMOKE: 200 steps, wandb off. Derived from train_v2_collectri_X_cxp_norelu.yaml
+training:
+  data:
+    toml_config_path: /iridisfs/ddnb/Luke/scFMs/state/experiments/cxp/tomls/cxp_nested_v2_collectri.toml
+    embed_key: X_cxp
+    output_space: all
+    num_workers: 8
+    batch_col: sample
+    pert_col: cytokine
+    cell_type_key: cell_type
+    control_pert: PBS
+    perturbation_features_file: /iridisfs/ddnb/Luke/data/parse-10M-90cytokines/esm2_pert_features.pt
+    cell_set_len: 128
+  training:
+    batch_size: 64
+    max_steps: 200
+    ckpt_every_n_steps: 200
+    val_freq: 100
+  model: cxp_sm
+  wandb: {}
+  output:
+    output_dir: /iridisfs/ddnb/Luke/scFMs/cxp_state/experiments/cxp/CollecTRI
+    name: run_cxp_v2_collectri_norelu_smoke

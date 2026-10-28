@@ -1,5 +1,5 @@
 # CollecTRI posthoc on training-seen cytokines (fair CV comparison).
-run_dir: /iridisfs/ddnb/Luke/scFMs/cxp_state/experiments/cxp/CollecTRI/run_cxp_v2_collectri
+run_dir: /iridisfs/ddnb/Luke/scFMs/state/experiments/cxp/CollecTRI/run_cxp_v2_collectri
 eval_dir_suffix: "_seen5_train_cytokines"
 test_h5ad: /iridisfs/ddnb/Luke/cellxpathway/outputs/v2/v2_collectri/h5ad/x_cxp_train1.h5ad
 cellxpathway_root: /iridisfs/ddnb/Luke/cellxpathway

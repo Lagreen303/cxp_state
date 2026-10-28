@@ -1,7 +1,7 @@
 # STATE train — v2_concat arm (paths filled after cxp_v2_export_h5ad).
 training:
   data:
-    toml_config_path: "/iridisfs/ddnb/Luke/scFMs/cxp_state/experiments/cxp/tomls/cxp_nested_v2_concat.toml"
+    toml_config_path: "/iridisfs/ddnb/Luke/scFMs/state/experiments/cxp/tomls/cxp_nested_v2_concat.toml"
     embed_key: "X_cxp"
     output_space: "all"
     num_workers: 8
@@ -22,5 +22,5 @@ training:
     project: "vcc"
     entity: "arcinstitute"
   output:
-    output_dir: "/iridisfs/ddnb/Luke/scFMs/cxp_state/experiments/cxp/CollecTRI_gobp15"
+    output_dir: "/iridisfs/ddnb/Luke/scFMs/state/experiments/cxp/CollecTRI_gobp15"
     name: "run_cxp_v2_concat"

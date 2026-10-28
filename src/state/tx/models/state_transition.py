@@ -183,6 +183,14 @@ class StateTransitionPerturbationModel(PerturbationModel):
 
         self.use_basal_projection = kwargs.get("use_basal_projection", True)
 
+        # CxP fork: `final_down_then_up` is a rank-(output_dim // 8) bottleneck applied
+        # as a REPLACEMENT of the output, not a residual add. Sized for gene space
+        # (~2000 dims -> ~250) it is harmless; on a 64-d latent it is Linear(64 -> 8) ->
+        # GELU -> Linear(8 -> 64), capping the whole prediction at 8 degrees of freedom.
+        # Set use_final_bottleneck: false to keep the plain latent-space residual
+        # `project_out(res_pred) + basal`. Default True preserves upstream behaviour.
+        self.use_final_bottleneck = bool(kwargs.get("use_final_bottleneck", True))
+
         # Build the underlying neural OT network
         self._build_networks(lora_cfg=kwargs.get("lora", None))
 
@@ -362,7 +370,7 @@ class StateTransitionPerturbationModel(PerturbationModel):
             activation=self.activation_class,
         )
 
-        if self.output_space == "all":
+        if self.output_space == "all" and self.use_final_bottleneck:
             self.final_down_then_up = nn.Sequential(
                 nn.Linear(self.output_dim, self.output_dim // 8),
                 nn.GELU(),
@@ -481,11 +489,10 @@ class StateTransitionPerturbationModel(PerturbationModel):
 
         # add to basal if predicting residual
         if self.predict_residual and self.output_space == "all":
-            # Project control_cells to hidden_dim space to match res_pred
-            # control_cells_hidden = self.project_to_hidden(control_cells)
-            # treat the actual prediction as a residual sum to basal
+            # Latent-space residual: prediction = basal latent + learned shift.
             out_pred = self.project_out(res_pred) + basal
-            out_pred = self.final_down_then_up(out_pred)
+            if self.use_final_bottleneck:
+                out_pred = self.final_down_then_up(out_pred)
         elif self.predict_residual:
             out_pred = self.project_out(res_pred + control_cells)
         else:

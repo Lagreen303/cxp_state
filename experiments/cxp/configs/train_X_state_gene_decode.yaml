@@ -1,6 +1,6 @@
 training:
   data:
-    toml_config_path: "/iridisfs/ddnb/Luke/scFMs/cxp_state/experiments/cxp/tomls/cxp_nested_X_state_finetuned_gene.toml"
+    toml_config_path: "/iridisfs/ddnb/Luke/scFMs/state/experiments/cxp/tomls/cxp_nested_X_state_finetuned_gene.toml"
     embed_key: "X_state"
     output_space: "all"
     num_workers: 8
@@ -23,5 +23,5 @@ training:
     project: "vcc"
     entity: "arcinstitute"
   output:
-    output_dir: "/iridisfs/ddnb/Luke/scFMs/cxp_state/experiments/cxp/gene_decode/X_state"
+    output_dir: "/iridisfs/ddnb/Luke/scFMs/state/experiments/cxp/gene_decode/X_state"
     name: "run_cxp_X_state_gene"
