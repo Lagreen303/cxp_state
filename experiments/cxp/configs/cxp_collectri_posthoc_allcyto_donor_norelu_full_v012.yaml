@@ -1,0 +1,19 @@
+# CollecTRI all-cyto donor-holdout, no-ReLU arm, FULL-DATA retrain (v012):
+# latent predict -> pathway decode -> cell-eval. Mirrors
+# cxp_collectri_posthoc_allcyto_donor_norelu.yaml; only run_dir/eval_dir/checkpoint_step differ.
+run_dir: /iridisfs/ddnb/Luke/scFMs/cxp_state/experiments/cxp/CollecTRI/run_cxp_v2_collectri_allcyto_donor_norelu_full_v012
+eval_dir: /iridisfs/ddnb/Luke/scFMs/cxp_state/experiments/cxp/CollecTRI/run_cxp_v2_collectri_allcyto_donor_norelu_full_v012/eval_best.ckpt
+test_h5ad: /iridisfs/ddnb/Luke/cellxpathway/outputs/v2/v2_collectri/h5ad_allcyto_donor_full/x_cxp_allcyto_test2.h5ad
+cellxpathway_root: /iridisfs/ddnb/Luke/cellxpathway
+encode_config: configs/v2/encode_v2_collectri.yaml
+decoder_weight_npy: outputs/v2/v2_collectri/z_cache/decoder_weight.npy
+embed_key: X_cxp
+pert_col: cytokine
+cell_type_key: cell_type
+control_pert: PBS
+barcode_obs_key: pert_cell_barcode
+checkpoint_step: 24000
+seed: 42
+max_umap_cells: 80000
+decode_batch_cells: 8192
+num_threads: 16

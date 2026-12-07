@@ -1,0 +1,30 @@
+# All cytokines; train2/test2 donors (vae_train2_test2_v1), FULL atlas 9,697,974 cells.
+# Rebuilt 2026-11-16 after the _concat_parts duplicate-drop fix; supersedes
+# nested_X_state_allcyto_donor.toml, built from h5ads missing 352,960 cells
+# (TNF-alpha, IFN-lambda1, IFN-gamma, IL-6, IL-17A each ~68 pct depleted).
+[datasets]
+train2_xstate = "/iridisfs/ddnb/Luke/scFMs/cxp_state/experiments/parse_x_state/h5ad/allcyto_donor_full/x_state_allcyto_train2.h5ad"
+test2_xstate = "/iridisfs/ddnb/Luke/scFMs/cxp_state/experiments/parse_x_state/h5ad/allcyto_donor_full/x_state_allcyto_test2.h5ad"
+
+[training]
+train2_xstate = "train"
+
+[zeroshot]
+"test2_xstate.B Intermediate_Memory" = "val"
+"test2_xstate.B Naive" = "val"
+"test2_xstate.CD14 Mono" = "val"
+"test2_xstate.CD16 Mono" = "val"
+"test2_xstate.CD4 Memory" = "val"
+"test2_xstate.CD4 Naive" = "val"
+"test2_xstate.CD8 Memory" = "val"
+"test2_xstate.CD8 Naive" = "val"
+"test2_xstate.HSPC" = "val"
+"test2_xstate.ILC" = "val"
+"test2_xstate.MAIT" = "val"
+"test2_xstate.NK" = "val"
+"test2_xstate.NK CD56bright" = "val"
+"test2_xstate.NKT" = "val"
+"test2_xstate.Plasmablast" = "val"
+"test2_xstate.Treg" = "val"
+"test2_xstate.cDC" = "val"
+"test2_xstate.pDC" = "val"

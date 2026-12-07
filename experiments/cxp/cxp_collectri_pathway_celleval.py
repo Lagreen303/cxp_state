@@ -89,7 +89,11 @@ def main() -> None:
             outdir=str(outdir),
             prefix=ct,
             pdex_kwargs=pdex_kwargs,
-            batch_size=2048,
+            # CxP fork: cell-eval 0.8.x dropped `batch_size` from MetricsEvaluator
+            # (was present in 0.5.x) and added `num_threads`. Default -1 means all
+            # cores, which oversubscribes a cpus-per-task allocation on a shared
+            # node, so take it from the posthoc config.
+            num_threads=int(cfg.get("num_threads", -1)),
             allow_discrete=allow_discrete,
         )
         evaluator.compute(

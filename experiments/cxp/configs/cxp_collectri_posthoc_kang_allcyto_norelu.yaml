@@ -1,0 +1,20 @@
+# Kang IFN-beta external validation for the all-cyto donor no-ReLU arm.
+run_dir: /scratch/lag1e24/cxp_eval/run_cxp_v2_collectri_allcyto_donor_norelu
+eval_dir: /scratch/lag1e24/cxp_eval/kang/posthoc
+eval_label: kang_external_infer_allcyto_norelu
+checkpoint_step: 22000
+cellxpathway_root: /iridisfs/ddnb/Luke/cellxpathway
+encode_config: configs/v2/encode_v2_collectri.yaml
+decoder_weight_npy: outputs/v2/v2_collectri/z_cache/decoder_weight.npy
+embed_key: X_cxp
+pert_col: cytokine
+cell_type_key: cell_type
+control_pert: control
+barcode_obs_key: pert_cell_barcode
+infer_real_h5ad: /iridisfs/ddnb/Luke/cellxpathway/outputs/kang_state/v2_collectri/kang_x_cxp_raw.h5ad
+infer_pred_h5ad: /scratch/lag1e24/cxp_eval/kang/kang_x_cxp_simulated_allcyto_norelu.h5ad
+test_h5ad: /iridisfs/ddnb/Luke/cellxpathway/outputs/kang_state/v2_collectri/kang_x_cxp_raw.h5ad
+seed: 42
+max_umap_cells: 80000
+decode_batch_cells: 8192
+num_threads: 8

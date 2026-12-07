@@ -220,6 +220,62 @@ PYTHON_SCRIPT
     log_info "Running command:"
     echo "  $CMD"
 
+    # -------------------------------------------------------------------
+    # CxP: archive the previous block's metrics.csv BEFORE training starts.
+    #
+    # Lightning's CSV logger TRUNCATES version_*/metrics.csv on resume instead
+    # of appending, so every 12 h block silently destroys the previous block's
+    # logged scalars - including validation points, which exist nowhere else
+    # (a checkpoint stores only the BEST score, so every non-improving
+    # validation is lost permanently). Copy it aside here, at job start, which
+    # is before the truncation and unlike an exit-time hook still runs when the
+    # job is killed at its wall clock.
+    # -------------------------------------------------------------------
+    python3 - "$CONFIG_FILE" "${SLURM_JOB_ID:-nojob}" <<'ARCHIVE_PY' || log_warn "metrics archive step failed (non-fatal)"
+import csv
+import os
+import shutil
+import sys
+from datetime import datetime, timezone
+
+import yaml
+
+config_file, job_id = sys.argv[1], sys.argv[2]
+with open(config_file) as f:
+    cfg = (yaml.safe_load(f) or {}).get("training") or {}
+out = cfg.get("output") or {}
+run_dir = os.path.join(str(out.get("output_dir", "")), str(out.get("name", "")))
+if not os.path.isdir(run_dir):
+    print(f"[archive] no run dir yet ({run_dir}) - nothing to archive")
+    raise SystemExit(0)
+
+archive_dir = os.path.join(run_dir, "metrics_archive")
+os.makedirs(archive_dir, exist_ok=True)
+
+n = 0
+for entry in sorted(os.listdir(run_dir)):
+    src_csv = os.path.join(run_dir, entry, "metrics.csv")
+    if not os.path.isfile(src_csv):
+        continue
+    first = last = None
+    try:
+        with open(src_csv, newline="") as fh:
+            for row in csv.DictReader(fh):
+                s = (row.get("step") or "").strip()
+                if s:
+                    first = first if first is not None else s
+                    last = s
+    except Exception as exc:
+        print(f"[archive] could not parse {src_csv}: {exc}")
+    span = f"step{first}-{last}" if first is not None else "empty"
+    stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    dst = os.path.join(archive_dir, f"metrics_{entry}_{span}_job{job_id}_{stamp}.csv")
+    shutil.copy2(src_csv, dst)
+    print(f"[archive] {src_csv} -> {dst}")
+    n += 1
+print(f"[archive] archived {n} metrics.csv file(s) under {archive_dir}")
+ARCHIVE_PY
+
     # Actually run training
     eval "$CMD"
 

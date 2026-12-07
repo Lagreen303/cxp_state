@@ -95,9 +95,19 @@ experiments/**/X_state/
 experiments/**/X_state_gene_decoder/
 experiments/**/emb_finetune_parse/
 experiments/**/h5ad/
-experiments/**/figures/
+experiments/**/figures/**
+!experiments/**/figures/**/
+!experiments/**/figures/*.py
+!experiments/**/figures/*.md
+!experiments/**/figures/**/*.py
+!experiments/**/figures/**/*.md
 experiments/**/metrics_archive/
 experiments/**/logs/
+
+# parse_x_state: local data + Lightning runs (configs/scripts tracked via experiments/** rules)
+experiments/parse_x_state/h5ad/
+experiments/parse_x_state/runs/
+experiments/parse_x_state/logs/
 
 # --- STATE / ML run outputs at repo root (can be huge) ---
 lightning_logs/
@@ -133,3 +143,15 @@ project_gantt_chart*.pdf
 project_gantt_chart*.png
 cv_pred_*_*.out
 cv_pred_*_*.err
+
+# --- in-place edit backups (never tracked) ---
+*.pre_*
+*.prearchive
+*.prebottleneck
+*.prelabel
+*.pretitles
+*.prenullguard
+*.preclipfix
+*.prechunk
+*.prenumthreads
+*.prev

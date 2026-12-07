@@ -1,0 +1,17 @@
+# CollecTRI all-cyto donor-holdout, no-ReLU arm: latent predict -> pathway decode -> cell-eval.
+run_dir: /scratch/lag1e24/cxp_eval/run_cxp_v2_collectri_allcyto_donor_norelu
+eval_dir: /scratch/lag1e24/cxp_eval/run_cxp_v2_collectri_allcyto_donor_norelu/eval_best.ckpt
+test_h5ad: /iridisfs/ddnb/Luke/cellxpathway/outputs/v2/v2_collectri/h5ad_allcyto_donor/x_cxp_allcyto_test2.h5ad
+cellxpathway_root: /iridisfs/ddnb/Luke/cellxpathway
+encode_config: configs/v2/encode_v2_collectri.yaml
+decoder_weight_npy: outputs/v2/v2_collectri/z_cache/decoder_weight.npy
+embed_key: X_cxp
+pert_col: cytokine
+cell_type_key: cell_type
+control_pert: PBS
+barcode_obs_key: pert_cell_barcode
+checkpoint_step: 22000
+seed: 42
+max_umap_cells: 80000
+decode_batch_cells: 8192
+num_threads: 16

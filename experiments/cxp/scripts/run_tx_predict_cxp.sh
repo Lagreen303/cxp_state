@@ -22,6 +22,7 @@
 set -euo pipefail
 
 STATE_ROOT="${STATE_ROOT:-/iridisfs/ddnb/Luke/scFMs/cxp_state}"
+PYTHON_BIN="${PYTHON_BIN:-uv run python}"
 CXP_EXP="${STATE_ROOT}/experiments/cxp"
 CHECKPOINT_STEP="${CHECKPOINT_STEP:-20000}"
 CHECKPOINT="step=${CHECKPOINT_STEP}.ckpt"
@@ -43,6 +44,12 @@ case "${ARM}" in
     ;;
 esac
 
+# Overrides for arms whose run dir is not one of the two hard-coded names
+# (e.g. the full-data retrain run_*_full_v012). CHECKPOINT_OVERRIDE allows
+# "best.ckpt"/"last.ckpt" instead of the step=N.ckpt naming.
+RUN_DIR="${RUN_DIR_OVERRIDE:-${RUN_DIR}}"
+CHECKPOINT="${CHECKPOINT_OVERRIDE:-${CHECKPOINT}}"
+
 RESULTS_DIR="${RUN_DIR}/eval_${CHECKPOINT}"
 CKPT_PATH="${RUN_DIR}/checkpoints/${CHECKPOINT}"
 
@@ -62,6 +69,9 @@ for req in "${RUN_DIR}/config.yaml" "${RUN_DIR}/data_module.torch" "${CKPT_PATH}
 done
 
 PREDICT_ARGS=(--output-dir "${RUN_DIR}" --checkpoint "${CHECKPOINT}" --profile "${PROFILE}")
+if [[ -n "${X_SPACE:-}" ]]; then
+  PREDICT_ARGS+=(--x-space "${X_SPACE}")
+fi
 if [[ "${PREDICT_ONLY:-0}" == "1" ]]; then
   PREDICT_ARGS+=(--predict-only)
 fi
@@ -73,7 +83,7 @@ if [[ -n "${RESULTS_SUFFIX:-}" ]]; then
 fi
 
 echo "[INFO] Running: uv run python experiments/cxp/cxp_tx_predict.py ${PREDICT_ARGS[*]}"
-uv run python experiments/cxp/cxp_tx_predict.py "${PREDICT_ARGS[@]}"
+${PYTHON_BIN} experiments/cxp/cxp_tx_predict.py "${PREDICT_ARGS[@]}"
 
 MANIFEST="${RESULTS_DIR}/predict_manifest.json"
 python3 - <<'PY' "${MANIFEST}" "${ARM_LABEL}" "${CHECKPOINT_STEP}" "${CHECKPOINT}" "${RUN_DIR}" "${RESULTS_DIR}" "${PROFILE}" "${PREDICT_ONLY:-0}" "${SLURM_JOB_ID:-}"

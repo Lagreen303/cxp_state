@@ -1,0 +1,26 @@
+[datasets]
+train2_cxp = "/iridisfs/ddnb/Luke/cellxpathway/outputs/v2/v2_collectri/h5ad_allcyto_donor/x_cxp_allcyto_train2.h5ad"
+test2_cxp = "/iridisfs/ddnb/Luke/cellxpathway/outputs/v2/v2_collectri/h5ad_allcyto_donor/x_cxp_allcyto_test2.h5ad"
+
+[training]
+train2_cxp = "train"
+
+[zeroshot]
+"test2_cxp.B Intermediate_Memory" = "test"
+"test2_cxp.B Naive" = "test"
+"test2_cxp.CD14 Mono" = "test"
+"test2_cxp.CD16 Mono" = "test"
+"test2_cxp.CD4 Memory" = "test"
+"test2_cxp.CD4 Naive" = "test"
+"test2_cxp.CD8 Memory" = "test"
+"test2_cxp.CD8 Naive" = "test"
+"test2_cxp.HSPC" = "test"
+"test2_cxp.ILC" = "test"
+"test2_cxp.MAIT" = "test"
+"test2_cxp.NK" = "test"
+"test2_cxp.NK CD56bright" = "test"
+"test2_cxp.NKT" = "test"
+"test2_cxp.Plasmablast" = "test"
+"test2_cxp.Treg" = "test"
+"test2_cxp.cDC" = "test"
+"test2_cxp.pDC" = "test"

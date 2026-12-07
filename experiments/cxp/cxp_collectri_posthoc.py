@@ -91,11 +91,33 @@ def align_real_pathway_scores(
     idx_arr = np.asarray(idx, dtype=np.int64)
     sort_order = np.argsort(idx_arr)
     sorted_idx = idx_arr[sort_order]
-    x_block = backed.X[sorted_idx]
-    if hasattr(x_block, "toarray"):
-        scores_sorted = np.asarray(x_block.toarray(), dtype=np.float32)
+
+    # CxP fork: h5py fancy indexing with ~1e6 row indices is pathologically slow
+    # (measured: >60 s for 2e4 rows on the all-cyto donor test h5ad, i.e. hours for
+    # the full 1.9e6-cell val split). When the requested rows cover a large fraction
+    # of the file, read contiguous blocks and subset in memory instead. Output is
+    # identical -- only the access pattern changes.
+    n_rows_total = int(backed.n_obs)
+    n_var_total = int(backed.n_vars)
+    if sorted_idx.size > 0.05 * n_rows_total:
+        scores_sorted = np.empty((sorted_idx.size, n_var_total), dtype=np.float32)
+        chunk = 65536
+        for start in range(0, n_rows_total, chunk):
+            end = min(start + chunk, n_rows_total)
+            lo = int(np.searchsorted(sorted_idx, start, side="left"))
+            hi = int(np.searchsorted(sorted_idx, end, side="left"))
+            if hi <= lo:
+                continue
+            block = backed.X[start:end]
+            if hasattr(block, "toarray"):
+                block = block.toarray()
+            scores_sorted[lo:hi] = np.asarray(block, dtype=np.float32)[sorted_idx[lo:hi] - start]
     else:
-        scores_sorted = np.asarray(x_block, dtype=np.float32)
+        x_block = backed.X[sorted_idx]
+        if hasattr(x_block, "toarray"):
+            scores_sorted = np.asarray(x_block.toarray(), dtype=np.float32)
+        else:
+            scores_sorted = np.asarray(x_block, dtype=np.float32)
     inv = np.empty_like(sort_order)
     inv[sort_order] = np.arange(sort_order.shape[0])
     scores = scores_sorted[inv]

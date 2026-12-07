@@ -67,6 +67,11 @@ def _subset_by_donors_from_path(path: Path, donors: set[str], embed_key: str, la
         raise KeyError(f"{label} missing obsm['{embed_key}']")
     print(f"[INFO] {label} shape={backed.shape}", flush=True)
     mask = backed.obs["donor"].astype(str).isin(donors).to_numpy()
+    if int(backed.n_obs) == 0:
+        # Donor-only split (cytokine_all_train_fulldata_v1): test1 is empty by design.
+        backed.file.close()
+        print(f"[INFO] {label}: 0 cells, skipping this part", flush=True)
+        return None
     if not bool(mask.any()):
         backed.file.close()
         raise ValueError(f"no cells for donors {sorted(donors)} in {label}")
@@ -92,11 +97,21 @@ def _summarize(adata: ad.AnnData, embed_key: str) -> dict:
 
 
 def _concat_parts(parts: list[ad.AnnData], embed_key: str) -> ad.AnnData:
+    n_in = sum(int(p.n_obs) for p in parts)
     out = ad.concat(parts, axis=0, join="inner", merge="same", index_unique=None)
+    # The exported h5ads carry a POSITIONAL index (0..n-1, assigned per file), not
+    # a unique barcode, so train1 and test1 index values collide by construction.
+    # The previous code treated those collisions as duplicate barcodes and dropped
+    # them, silently deleting 352,960 real cells in the 2026-10-27 build: the five
+    # test1 cytokines (TNF-alpha, IFN-lambda1, IFN-gamma, IL-6, IL-17A) each lost
+    # about 68% of their data. Re-index instead of dropping; fail loudly on loss.
     if out.obs_names.has_duplicates:
         n_dup = int(out.obs_names.duplicated().sum())
-        print(f"[WARN] dropping {n_dup} duplicate barcodes", flush=True)
-        out = out[~out.obs_names.duplicated()].copy()
+        print(f"[INFO] re-indexing {n_dup} colliding positional ids "
+              f"(distinct cells, not duplicates)", flush=True)
+        out.obs_names = [str(i) for i in range(int(out.n_obs))]
+    if int(out.n_obs) != n_in:
+        raise ValueError(f"concat lost cells: {n_in} in, {int(out.n_obs)} out")
     if embed_key not in out.obsm:
         raise KeyError(f"concat result missing obsm['{embed_key}']")
     return out
@@ -123,6 +138,9 @@ def build(
     seen_donors: set[str] = set()
 
     for label, path in (("train1", train1), ("test1", test1)):
+        if not Path(path).is_file():
+            print(f"[INFO] {label}: {path} absent, skipping", flush=True)
+            continue
         seen_donors |= _donors_in_file(path)
         backed = ad.read_h5ad(path, backed="r")
         names = list(backed.var_names)
@@ -132,8 +150,12 @@ def build(
             backed.file.close()
             raise ValueError(f"{label} var_names mismatch vs train1")
         backed.file.close()
-        train_parts.append(_subset_by_donors_from_path(path, train_donors, embed_key, label))
-        test_parts.append(_subset_by_donors_from_path(path, test_donors, embed_key, label))
+        _tr = _subset_by_donors_from_path(path, train_donors, embed_key, label)
+        _te = _subset_by_donors_from_path(path, test_donors, embed_key, label)
+        if _tr is not None:
+            train_parts.append(_tr)
+        if _te is not None:
+            test_parts.append(_te)
 
     expected = train_donors | test_donors
     if seen_donors != expected:
@@ -206,10 +228,13 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--train2-name", type=str, default=DEFAULT_TRAIN2_NAME)
     p.add_argument("--test2-name", type=str, default=DEFAULT_TEST2_NAME)
     args = p.parse_args(argv)
-    for path in (args.train1, args.test1, args.split_json):
+    for path in (args.train1, args.split_json):
         if not path.is_file():
             print(f"missing: {path}", file=sys.stderr)
             return 1
+    # test1 is optional: under the donor-only split it is empty and never written.
+    if not args.test1.is_file():
+        print(f"[INFO] test1 absent ({args.test1}); building from train1 only", flush=True)
     build(
         train1=args.train1.resolve(),
         test1=args.test1.resolve(),

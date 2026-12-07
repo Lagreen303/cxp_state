@@ -69,6 +69,19 @@ def add_arguments_predict(parser: ap.ArgumentParser):
     )
 
     parser.add_argument(
+        "--x-space",
+        type=str,
+        default="auto",
+        choices=["auto", "counts", "signed"],
+        help=(
+            "Value domain of adata.X for the [0, 14] clip. 'counts' clips (upstream "
+            "behaviour); 'signed' skips the clip so a signed latent keeps its negative "
+            "half; 'auto' (default) infers 'signed' when X holds an embedding "
+            "(embed_key set, not X_hvg, no gene decoder) and 'counts' otherwise."
+        ),
+    )
+
+    parser.add_argument(
         "--results-suffix",
         type=str,
         default="",
@@ -554,9 +567,42 @@ def run_tx_predict(args: ap.ArgumentParser):
             logger.info("Set adata.obsm['%s'] for embed-space metrics.", data_module.embed_key)
 
     # Clip extreme values to keep cell-eval log1p checks happy.
-    clip_anndata_values(adata_pred, max_value=14.0)
-    clip_anndata_values(adata_real, max_value=14.0)
-    logger.info("Clipped adata_pred and adata_real X values to [0.0, 14.0] before evaluation.")
+    #
+    # CxP fork: the clip is [0.0, 14.0] -- its lower bound rectifies. When .X holds a
+    # signed VAE/fusion latent (embed_key set, no gene decoder) this silently deletes
+    # the negative half of BOTH the prediction and the ground truth, and because
+    # obsm[embed_key] is the same buffer as .X in that branch, the downstream pathway
+    # decode reads the rectified latent too. Skip the clip in that case.
+    x_space = getattr(args, "x_space", "auto")
+    if x_space == "auto":
+        x_is_signed_embedding = bool(
+            final_X_hvg is None
+            and data_module.embed_key
+            and data_module.embed_key != "X_hvg"
+        )
+    else:
+        x_is_signed_embedding = x_space == "signed"
+
+    if x_is_signed_embedding:
+        logger.info(
+            "x_space=%s -> adata.X is a signed embedding (%s); SKIPPING the [0.0, 14.0] clip.",
+            x_space,
+            data_module.embed_key,
+        )
+        for _label, _ad in (("pred", adata_pred), ("real", adata_real)):
+            _x = _ad.X
+            if not sp.issparse(_x):
+                logger.info(
+                    "  adata_%s.X: min=%.4f max=%.4f frac_negative=%.4f",
+                    _label,
+                    float(np.min(_x)),
+                    float(np.max(_x)),
+                    float((_x < 0).mean()),
+                )
+    else:
+        clip_anndata_values(adata_pred, max_value=14.0)
+        clip_anndata_values(adata_real, max_value=14.0)
+        logger.info("Clipped adata_pred and adata_real X values to [0.0, 14.0] before evaluation.")
 
     # Optionally filter to perturbations seen in at least one training context
     if args.shared_only:

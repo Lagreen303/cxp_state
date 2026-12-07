@@ -1,0 +1,28 @@
+# All cytokines; train2/test2 donors. EVAL variant: zeroshot entries routed to "test"
+# so `tx predict` sees them (arc-state routes zeroshot "val" into val_datasets).
+[datasets]
+train2_xstate = "/iridisfs/ddnb/Luke/scFMs/cxp_state/experiments/parse_x_state/h5ad/allcyto_donor/x_state_allcyto_train2.h5ad"
+test2_xstate = "/iridisfs/ddnb/Luke/scFMs/cxp_state/experiments/parse_x_state/h5ad/allcyto_donor/x_state_allcyto_test2.h5ad"
+
+[training]
+train2_xstate = "train"
+
+[zeroshot]
+"test2_xstate.B Intermediate_Memory" = "test"
+"test2_xstate.B Naive" = "test"
+"test2_xstate.CD14 Mono" = "test"
+"test2_xstate.CD16 Mono" = "test"
+"test2_xstate.CD4 Memory" = "test"
+"test2_xstate.CD4 Naive" = "test"
+"test2_xstate.CD8 Memory" = "test"
+"test2_xstate.CD8 Naive" = "test"
+"test2_xstate.HSPC" = "test"
+"test2_xstate.ILC" = "test"
+"test2_xstate.MAIT" = "test"
+"test2_xstate.NK" = "test"
+"test2_xstate.NK CD56bright" = "test"
+"test2_xstate.NKT" = "test"
+"test2_xstate.Plasmablast" = "test"
+"test2_xstate.Treg" = "test"
+"test2_xstate.cDC" = "test"
+"test2_xstate.pDC" = "test"
