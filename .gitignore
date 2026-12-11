@@ -155,3 +155,11 @@ cv_pred_*_*.err
 *.prechunk
 *.prenumthreads
 *.prev
+
+# --- eval_2026_12: 13 GB of evaluation outputs migrated off /scratch on 2026-12-10.
+#     Results and one-off harvested probe scripts, not project source. The directory
+#     lives on Iridis at experiments/cxp/eval_2026_12/; MANIFEST.md (tracked below)
+#     records what is in it and where each file came from. Nothing else is tracked:
+#     git cannot re-include files under an excluded parent directory.
+experiments/cxp/eval_2026_12/**
+!experiments/cxp/eval_2026_12/MANIFEST.md

@@ -12,6 +12,10 @@ Limits, stated up front and enforced in code:
 Baselines are training deltas (from cxp_baseline_fits.npz) anchored to each external
 dataset's own control mean.
 Outputs: external_calibration.csv, external_drf.csv
+D6 FIXED 2026-12-08: the model is now control-anchored like every baseline.
+Metric parity with the internal table: MAE, WMAE, R2_dCtrl and WeightedR2_dCtrl
+are now carried into external_drf.csv. NIR and PDS remain structurally
+impossible externally (one cytokine per dataset) -- see the note above.
 """
 import anndata as ad, numpy as np, pandas as pd, scipy.sparse as sp, scanpy as sc, sys
 sys.path.insert(0, "/iridisfs/ddnb/Luke/scFMs/cxp_state/experiments/cxp/figures/validation_2026_11")
@@ -19,11 +23,11 @@ from cellsimbench_cxp.metrics import (mse, mae, wmse, wmae, pearson, r2_on_delta
                                       interpolation_alpha, interpolated_duplicate,
                                       sign_agreement, drf)
 D = "/iridisfs/ddnb/Luke/scFMs/cxp_state/experiments/cxp/figures/validation_2026_11"
-SETS = {"Kang GSE96583": ("/scratch/lag1e24/ext_relabel_v2/kang", "IFN-beta"),
-        "GSE178429":     ("/scratch/lag1e24/ext_relabel_v2/gse178429", "IFN-gamma"),
-        "GSE205095":     ("/scratch/lag1e24/ext_new/gse205095", "TNF-alpha"),
-        "GSE289019":     ("/scratch/lag1e24/ext_new/gse289019", "TNF-alpha"),
-        "GSE233917":     ("/scratch/lag1e24/ext_new/gse233917", "IL-11")}
+SETS = {"Kang GSE96583": ("/iridisfs/ddnb/Luke/scFMs/cxp_state/experiments/cxp/eval_2026_12/eval_external/cxp/ext_relabel_v2/kang", "IFN-beta"),
+        "GSE178429":     ("/iridisfs/ddnb/Luke/scFMs/cxp_state/experiments/cxp/eval_2026_12/eval_external/cxp/ext_relabel_v2/gse178429", "IFN-gamma"),
+        "GSE205095":     ("/iridisfs/ddnb/Luke/scFMs/cxp_state/experiments/cxp/eval_2026_12/eval_external/cxp/ext_new/gse205095", "TNF-alpha"),
+        "GSE289019":     ("/iridisfs/ddnb/Luke/scFMs/cxp_state/experiments/cxp/eval_2026_12/eval_external/cxp/ext_new/gse289019", "TNF-alpha"),
+        "GSE233917":     ("/iridisfs/ddnb/Luke/scFMs/cxp_state/experiments/cxp/eval_2026_12/eval_external/cxp/ext_new/gse233917", "IL-11")}
 SEED, MIN_CTRL, MIN_HALF = 20261202, 50, 10
 F = np.load(f"{D}/cxp_baseline_fits.npz", allow_pickle=True)
 regs = [str(x) for x in F["regulons"]]; fcts = [str(x) for x in F["cell_types"]]
@@ -68,7 +72,12 @@ for ds, (path, cyto) in SETS.items():
         w = deg_weights(scr["gt"]); alpha = interpolation_alpha(pv["td"])
         yneg = c0 + d_cyto[jc]                      # cytokine mean, anchored (N2)
         ypos = interpolated_duplicate(mtd, yneg, alpha)
-        PRED = {"CxP model": XP[gt_i].mean(0), "technical duplicate": mtd,
+        # D6 FIX (2026-12-08): the model was entered as its RAW absolute predicted
+        # profile while every baseline is c0 + delta. p - c0 then carried the model's
+        # control-bias vector b = XP[ci].mean(0) - c0, whose norm is 1.0-4.2x the
+        # observed delta. Anchor it the same way: c0 + (pred_treated - pred_control).
+        p_model = c0 + (XP[gt_i].mean(0) - XP[ci].mean(0))
+        PRED = {"CxP model": p_model, "technical duplicate": mtd,
                 "interpolated duplicate": ypos, "cytokine mean": yneg,
                 "matched training lookup": c0 + d_match[it, jc],
                 "cell-type mean": c0 + d_ct[it],
@@ -77,12 +86,18 @@ for ds, (path, cyto) in SETS.items():
             rows.append(dict(dataset=ds, cytokine=cyto, cell_type=t, predictor=nm_,
                              n_ctrl=len(ci), n_gt=len(gt_i), n_td=len(td_i),
                              n_sig=int((pv["gt"] < 0.05).sum()),
-                             MSE=mse(p_, y), WMSE=wmse(p_, y, w), WMAE=wmae(p_, y, w),
+                             MSE=mse(p_, y), MAE=mae(p_, y),
+                             WMSE=wmse(p_, y, w), WMAE=wmae(p_, y, w),
+                             R2_dCtrl=r2_on_deltas(y - c0, p_ - c0),
+                             WeightedR2_dCtrl=r2_on_deltas(y - c0, p_ - c0, w),
                              Pearson_dCtrl=pearson(p_ - c0, y - c0),
                              SignAgree_all=sign_agreement(p_ - c0, y - c0, 1.0),
                              SignAgree_top10=sign_agreement(p_ - c0, y - c0, 0.10)))
         rec = dict(dataset=ds, cell_type=t, n_sig=int((pv["gt"] < 0.05).sum()))
-        for nmm, fn in (("MSE", lambda z: mse(z, y)), ("WMSE", lambda z: wmse(z, y, w)),
+        for nmm, fn in (("MSE", lambda z: mse(z, y)), ("MAE", lambda z: mae(z, y)),
+                        ("WMSE", lambda z: wmse(z, y, w)), ("WMAE", lambda z: wmae(z, y, w)),
+                        ("R2_dCtrl", lambda z: r2_on_deltas(y - c0, z - c0)),
+                        ("WeightedR2_dCtrl", lambda z: r2_on_deltas(y - c0, z - c0, w)),
                         ("Pearson_dCtrl", lambda z: pearson(z - c0, y - c0)),
                         ("SignAgree_all", lambda z: sign_agreement(z - c0, y - c0, 1.0)),
                         ("SignAgree_top10", lambda z: sign_agreement(z - c0, y - c0, 0.10))):
