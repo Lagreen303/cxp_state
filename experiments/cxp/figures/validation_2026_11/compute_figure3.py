@@ -74,11 +74,11 @@ def main():
     CXP = ("/iridisfs/ddnb/Luke/scFMs/cxp_state/experiments/cxp/CollecTRI/"
            "run_cxp_v2_collectri_allcyto_donor_norelu_full_v012/eval_best.ckpt/"
            "pathway_delta_metrics/sign_concordance/delta_tensors.npz")
-    EXT = {"kang": "/scratch/lag1e24/ext_relabel_v2/kang/sign/delta_tensors.npz",
-           "gse178429": "/scratch/lag1e24/ext_relabel_v2/gse178429/sign/delta_tensors.npz",
-           "gse205095": "/scratch/lag1e24/ext_new/gse205095/sign/delta_tensors.npz",
-           "gse289019": "/scratch/lag1e24/ext_new/gse289019/sign/delta_tensors.npz",
-           "gse233917": "/scratch/lag1e24/ext_new/gse233917/sign/delta_tensors.npz"}
+    EXT = {"kang": "/iridisfs/ddnb/Luke/scFMs/cxp_state/experiments/cxp/eval_2026_12/eval_external/cxp/ext_relabel_v2/kang/sign/delta_tensors.npz",
+           "gse178429": "/iridisfs/ddnb/Luke/scFMs/cxp_state/experiments/cxp/eval_2026_12/eval_external/cxp/ext_relabel_v2/gse178429/sign/delta_tensors.npz",
+           "gse205095": "/iridisfs/ddnb/Luke/scFMs/cxp_state/experiments/cxp/eval_2026_12/eval_external/cxp/ext_new/gse205095/sign/delta_tensors.npz",
+           "gse289019": "/iridisfs/ddnb/Luke/scFMs/cxp_state/experiments/cxp/eval_2026_12/eval_external/cxp/ext_new/gse289019/sign/delta_tensors.npz",
+           "gse233917": "/iridisfs/ddnb/Luke/scFMs/cxp_state/experiments/cxp/eval_2026_12/eval_external/cxp/ext_new/gse233917/sign/delta_tensors.npz"}
     RUNS = [("Parse (held-out donor)", "IFN-beta", "type1", CXP),
             ("Kang GSE96583", "IFN-beta", "type1", EXT["kang"]),
             ("Parse (held-out donor)", "IFN-gamma", "type2", CXP),

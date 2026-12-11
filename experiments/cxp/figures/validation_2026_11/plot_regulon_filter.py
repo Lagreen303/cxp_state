@@ -16,7 +16,7 @@ fixed in outputs/shared/score_cache/collectri/n150000_s42/meta.json.
 """
 import os
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
-os.environ.setdefault("MPLCONFIGDIR", "/scratch/lag1e24/cache/mpl")
+os.environ.setdefault("MPLCONFIGDIR", "/iridisfs/ddnb/Luke/scFMs/cxp_state/experiments/cxp/.cache/mpl")
 import matplotlib; matplotlib.use("Agg")
 import matplotlib as mpl, matplotlib.pyplot as plt, numpy as np, pandas as pd
 

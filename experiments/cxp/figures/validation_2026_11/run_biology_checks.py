@@ -6,8 +6,8 @@ OUT="/iridisfs/ddnb/Luke/scFMs/cxp_state/experiments/cxp/figures/validation_2026
 PARSE_CXP=("/iridisfs/ddnb/Luke/scFMs/cxp_state/experiments/cxp/CollecTRI/"
   "run_cxp_v2_collectri_allcyto_donor_norelu_full_v012/eval_best.ckpt/pathway_delta_metrics/"
   "sign_concordance/delta_tensors.npz")
-KANG="/scratch/lag1e24/ext_relabel_v2/kang/sign/delta_tensors.npz"
-G178="/scratch/lag1e24/ext_relabel_v2/gse178429/sign/delta_tensors.npz"
+KANG="/iridisfs/ddnb/Luke/scFMs/cxp_state/experiments/cxp/eval_2026_12/eval_external/cxp/ext_relabel_v2/kang/sign/delta_tensors.npz"
+G178="/iridisfs/ddnb/Luke/scFMs/cxp_state/experiments/cxp/eval_2026_12/eval_external/cxp/ext_relabel_v2/gse178429/sign/delta_tensors.npz"
 PARSE_GENE="/scratch/lag1e24/xstate_eval_full/run/eval_best.ckpt/sign/delta_tensors.npz"
 os.makedirs(OUT, exist_ok=True)
 runs=[

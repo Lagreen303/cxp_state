@@ -30,7 +30,7 @@ from cellsimbench_cxp.metrics import (mse, mae, wmse, wmae, pearson, r2_on_delta
                                       sign_agreement, drf)
 D   = "/iridisfs/ddnb/Luke/scFMs/cxp_state/experiments/cxp/figures/validation_2026_11"
 G   = "/iridisfs/ddnb/Luke/scFMs/cxp_state/experiments/cxp/eval_2026_12/eval_external/gene"
-VAR = "/scratch/lag1e24/cxp_2026_12/eval_internal/cxp_pathway_666/top666_full_s30000/train2_gene_var.npy"
+VAR = "/iridisfs/ddnb/Luke/scFMs/cxp_state/experiments/cxp/eval_2026_12/eval_internal_results/cxp_pathway_666/top666_full_s30000/train2_gene_var.npy"
 MODEL_DIR = "/iridisfs/ddnb/Luke/scFMs/cxp_state/experiments/parse_x_state/runs/run_X_state_gene_decoder_allcyto_donor_full_v012"
 SEED, MIN_CTRL, MIN_HALF, TOPK = 20261202, 50, 10, 666
 DATA = "/iridisfs/ddnb/Luke/data"

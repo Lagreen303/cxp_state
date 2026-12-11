@@ -1,9 +1,9 @@
 
 import os, glob, numpy as np, pandas as pd
 rows=[]
-CXP={"kang":"/scratch/lag1e24/ext_relabel_v2/kang","gse178429":"/scratch/lag1e24/ext_relabel_v2/gse178429",
-     "gse205095":"/scratch/lag1e24/ext_new/gse205095","gse233917":"/scratch/lag1e24/ext_new/gse233917",
-     "gse289019":"/scratch/lag1e24/ext_new/gse289019"}
+CXP={"kang":"/iridisfs/ddnb/Luke/scFMs/cxp_state/experiments/cxp/eval_2026_12/eval_external/cxp/ext_relabel_v2/kang","gse178429":"/iridisfs/ddnb/Luke/scFMs/cxp_state/experiments/cxp/eval_2026_12/eval_external/cxp/ext_relabel_v2/gse178429",
+     "gse205095":"/iridisfs/ddnb/Luke/scFMs/cxp_state/experiments/cxp/eval_2026_12/eval_external/cxp/ext_new/gse205095","gse233917":"/iridisfs/ddnb/Luke/scFMs/cxp_state/experiments/cxp/eval_2026_12/eval_external/cxp/ext_new/gse233917",
+     "gse289019":"/iridisfs/ddnb/Luke/scFMs/cxp_state/experiments/cxp/eval_2026_12/eval_external/cxp/ext_new/gse289019"}
 for lab,d in CXP.items():
     M=pd.read_csv(f"{d}/metrics/pathway_delta_metrics_per_celltype.csv").set_index("cell_type")
     S=pd.read_csv(f"{d}/sign/sign_concordance_per_celltype.csv").set_index("cell_type")
@@ -21,12 +21,12 @@ def add(lab, nf, path, meth):
             sign10=r.get("sign_agree_top10.0pct",np.nan), sign_all=r.get("sign_agree_all",np.nan),
             pearson=r["pearson_delta"], real_l2=r.get("real_delta_l2",np.nan),
             pred_l2=r.get("pred_delta_l2",np.nan)))
-add("kang","2000","/scratch/lag1e24/emb3way/kang_lognorm_fullgene/kang_lognorm_fullgene_gene_external_per_celltype.csv","gene_model")
-for p in glob.glob("/scratch/lag1e24/gene_model_ext_v2/*_p*/*_per_celltype.csv"):
+add("kang","2000","/iridisfs/ddnb/Luke/scFMs/cxp_state/experiments/cxp/eval_2026_12/meta/embeddings_2026_12/emb3way/kang_lognorm_fullgene/kang_lognorm_fullgene_gene_external_per_celltype.csv","gene_model")
+for p in glob.glob("/iridisfs/ddnb/Luke/scFMs/cxp_state/experiments/cxp/eval_2026_12/eval_external/gene/gene_model_ext_v2/*_p*/*_per_celltype.csv"):
     b=os.path.basename(os.path.dirname(p)); lab,panel=b.rsplit("_",1)
     add(lab, "666" if panel=="p666" else "2000", p, "gene_model")
 NAME={"cytokine_mean":"cytokine_mean","additive":"additive","celltype_mean":"celltype_mean"}
-for dd in sorted(glob.glob("/scratch/lag1e24/gene_baselines_ext_v2/*_p*")):
+for dd in sorted(glob.glob("/iridisfs/ddnb/Luke/scFMs/cxp_state/experiments/cxp/eval_2026_12/eval_external/gene/gene_baselines_ext_v2/*_p*")):
     if not os.path.isdir(dd): continue
     b=os.path.basename(dd); lab,panel=b.rsplit("_",1); nf="666" if panel=="p666" else "2000"
     f=glob.glob(f"{dd}/*_per_celltype.csv")

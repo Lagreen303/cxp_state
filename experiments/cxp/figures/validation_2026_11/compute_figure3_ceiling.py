@@ -23,11 +23,11 @@ CONTEXT = {"type1": ["IRF1", "IRF7"], "type2": ["STAT2", "IRF9", "IRF7"],
 CXP = ("/iridisfs/ddnb/Luke/scFMs/cxp_state/experiments/cxp/CollecTRI/"
        "run_cxp_v2_collectri_allcyto_donor_norelu_full_v012/eval_best.ckpt/"
        "pathway_delta_metrics/sign_concordance/delta_tensors.npz")
-EXT = {"Kang GSE96583": ("IFN-beta", "type1", "/scratch/lag1e24/ext_relabel_v2/kang/sign/delta_tensors.npz"),
-       "GSE178429": ("IFN-gamma", "type2", "/scratch/lag1e24/ext_relabel_v2/gse178429/sign/delta_tensors.npz"),
-       "GSE205095": ("TNF-alpha", "tnf", "/scratch/lag1e24/ext_new/gse205095/sign/delta_tensors.npz"),
-       "GSE289019": ("TNF-alpha", "tnf", "/scratch/lag1e24/ext_new/gse289019/sign/delta_tensors.npz"),
-       "GSE233917": ("IL-11", "il11", "/scratch/lag1e24/ext_new/gse233917/sign/delta_tensors.npz")}
+EXT = {"Kang GSE96583": ("IFN-beta", "type1", "/iridisfs/ddnb/Luke/scFMs/cxp_state/experiments/cxp/eval_2026_12/eval_external/cxp/ext_relabel_v2/kang/sign/delta_tensors.npz"),
+       "GSE178429": ("IFN-gamma", "type2", "/iridisfs/ddnb/Luke/scFMs/cxp_state/experiments/cxp/eval_2026_12/eval_external/cxp/ext_relabel_v2/gse178429/sign/delta_tensors.npz"),
+       "GSE205095": ("TNF-alpha", "tnf", "/iridisfs/ddnb/Luke/scFMs/cxp_state/experiments/cxp/eval_2026_12/eval_external/cxp/ext_new/gse205095/sign/delta_tensors.npz"),
+       "GSE289019": ("TNF-alpha", "tnf", "/iridisfs/ddnb/Luke/scFMs/cxp_state/experiments/cxp/eval_2026_12/eval_external/cxp/ext_new/gse289019/sign/delta_tensors.npz"),
+       "GSE233917": ("IL-11", "il11", "/iridisfs/ddnb/Luke/scFMs/cxp_state/experiments/cxp/eval_2026_12/eval_external/cxp/ext_new/gse233917/sign/delta_tensors.npz")}
 
 
 def load(npz, cytokine):

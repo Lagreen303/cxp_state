@@ -17,7 +17,7 @@ import os
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
 import matplotlib; matplotlib.use("Agg")
 import matplotlib.pyplot as plt
-os.environ.setdefault("MPLCONFIGDIR", "/scratch/lag1e24/cache/mpl")
+os.environ.setdefault("MPLCONFIGDIR", "/iridisfs/ddnb/Luke/scFMs/cxp_state/experiments/cxp/.cache/mpl")
 
 META_GREY = "#8a8a8a"
 

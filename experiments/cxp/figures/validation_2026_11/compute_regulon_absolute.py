@@ -3,11 +3,11 @@ import anndata as ad, numpy as np, pandas as pd, scipy.sparse as sp
 CORE={"type1":["STAT1","STAT2","IRF9"],"type2":["STAT1","IRF1"],"tnf":["RELA","NFKB1"],"il11":["STAT3"]}
 CONTEXT={"type1":["IRF1","IRF7"],"type2":["STAT2","IRF9","IRF7"],
          "tnf":["REL","RELB","NFKB2"],"il11":["STAT1","NFKB1"]}
-SETS={"Kang GSE96583":("IFN-beta","type1","/scratch/lag1e24/ext_relabel_v2/kang"),
-      "GSE178429":("IFN-gamma","type2","/scratch/lag1e24/ext_relabel_v2/gse178429"),
-      "GSE205095":("TNF-alpha","tnf","/scratch/lag1e24/ext_new/gse205095"),
-      "GSE289019":("TNF-alpha","tnf","/scratch/lag1e24/ext_new/gse289019"),
-      "GSE233917":("IL-11","il11","/scratch/lag1e24/ext_new/gse233917")}
+SETS={"Kang GSE96583":("IFN-beta","type1","/iridisfs/ddnb/Luke/scFMs/cxp_state/experiments/cxp/eval_2026_12/eval_external/cxp/ext_relabel_v2/kang"),
+      "GSE178429":("IFN-gamma","type2","/iridisfs/ddnb/Luke/scFMs/cxp_state/experiments/cxp/eval_2026_12/eval_external/cxp/ext_relabel_v2/gse178429"),
+      "GSE205095":("TNF-alpha","tnf","/iridisfs/ddnb/Luke/scFMs/cxp_state/experiments/cxp/eval_2026_12/eval_external/cxp/ext_new/gse205095"),
+      "GSE289019":("TNF-alpha","tnf","/iridisfs/ddnb/Luke/scFMs/cxp_state/experiments/cxp/eval_2026_12/eval_external/cxp/ext_new/gse289019"),
+      "GSE233917":("IL-11","il11","/iridisfs/ddnb/Luke/scFMs/cxp_state/experiments/cxp/eval_2026_12/eval_external/cxp/ext_new/gse233917")}
 def dense(A, rows):
     X=A[rows].X
     return np.asarray(X.todense()) if sp.issparse(X) else np.asarray(X)

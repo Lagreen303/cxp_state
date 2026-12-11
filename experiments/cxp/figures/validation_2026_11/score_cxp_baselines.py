@@ -21,11 +21,11 @@ RUN = ("/iridisfs/ddnb/Luke/scFMs/cxp_state/experiments/cxp/CollecTRI/"
        "pathway_delta_metrics/sign_concordance/delta_tensors.npz")
 SETS = {
     "internal_ALL90": (RUN, None,   None),
-    "Kang GSE96583":  ("/scratch/lag1e24/ext_relabel_v2/kang/sign/delta_tensors.npz",      "IFN-beta",  50),
-    "GSE178429":      ("/scratch/lag1e24/ext_relabel_v2/gse178429/sign/delta_tensors.npz", "IFN-gamma", 50),
-    "GSE205095":      ("/scratch/lag1e24/ext_new/gse205095/sign/delta_tensors.npz",        "TNF-alpha", 50),
-    "GSE289019":      ("/scratch/lag1e24/ext_new/gse289019/sign/delta_tensors.npz",        "TNF-alpha", 50),
-    "GSE233917":      ("/scratch/lag1e24/ext_new/gse233917/sign/delta_tensors.npz",        "IL-11",     50),
+    "Kang GSE96583":  ("/iridisfs/ddnb/Luke/scFMs/cxp_state/experiments/cxp/eval_2026_12/eval_external/cxp/ext_relabel_v2/kang/sign/delta_tensors.npz",      "IFN-beta",  50),
+    "GSE178429":      ("/iridisfs/ddnb/Luke/scFMs/cxp_state/experiments/cxp/eval_2026_12/eval_external/cxp/ext_relabel_v2/gse178429/sign/delta_tensors.npz", "IFN-gamma", 50),
+    "GSE205095":      ("/iridisfs/ddnb/Luke/scFMs/cxp_state/experiments/cxp/eval_2026_12/eval_external/cxp/ext_new/gse205095/sign/delta_tensors.npz",        "TNF-alpha", 50),
+    "GSE289019":      ("/iridisfs/ddnb/Luke/scFMs/cxp_state/experiments/cxp/eval_2026_12/eval_external/cxp/ext_new/gse289019/sign/delta_tensors.npz",        "TNF-alpha", 50),
+    "GSE233917":      ("/iridisfs/ddnb/Luke/scFMs/cxp_state/experiments/cxp/eval_2026_12/eval_external/cxp/ext_new/gse233917/sign/delta_tensors.npz",        "IL-11",     50),
 }
 FRACS = [0.01, 0.10, 1.00]
 

@@ -1,9 +1,9 @@
 
 import os, glob, numpy as np, pandas as pd
 rows=[]
-CXP={"kang":"/scratch/lag1e24/ext_relabel_v2/kang","gse178429":"/scratch/lag1e24/ext_relabel_v2/gse178429",
-     "gse205095":"/scratch/lag1e24/ext_new/gse205095","gse233917":"/scratch/lag1e24/ext_new/gse233917",
-     "gse289019":"/scratch/lag1e24/ext_new/gse289019"}
+CXP={"kang":"/iridisfs/ddnb/Luke/scFMs/cxp_state/experiments/cxp/eval_2026_12/eval_external/cxp/ext_relabel_v2/kang","gse178429":"/iridisfs/ddnb/Luke/scFMs/cxp_state/experiments/cxp/eval_2026_12/eval_external/cxp/ext_relabel_v2/gse178429",
+     "gse205095":"/iridisfs/ddnb/Luke/scFMs/cxp_state/experiments/cxp/eval_2026_12/eval_external/cxp/ext_new/gse205095","gse233917":"/iridisfs/ddnb/Luke/scFMs/cxp_state/experiments/cxp/eval_2026_12/eval_external/cxp/ext_new/gse233917",
+     "gse289019":"/iridisfs/ddnb/Luke/scFMs/cxp_state/experiments/cxp/eval_2026_12/eval_external/cxp/ext_new/gse289019"}
 for lab,d in CXP.items():
     M=pd.read_csv(f"{d}/metrics/pathway_delta_metrics_per_celltype.csv").set_index("cell_type")
     S=pd.read_csv(f"{d}/sign/sign_concordance_per_celltype.csv").set_index("cell_type")
@@ -14,7 +14,7 @@ for lab,d in CXP.items():
             spearman=M.loc[ct,"spearman_delta_mean"], sign10=S.loc[ct,"sign_agree_top10pct"],
             sign_all=S.loc[ct,"sign_agree_top100pct"]))
 NAME={"cytokine_mean":"cytokine mean","additive":"additive","celltype_mean":"cell-type mean"}
-for d in sorted(glob.glob("/scratch/lag1e24/gene_baselines_ext_v2/*_p*")):
+for d in sorted(glob.glob("/iridisfs/ddnb/Luke/scFMs/cxp_state/experiments/cxp/eval_2026_12/eval_external/gene/gene_baselines_ext_v2/*_p*")):
     if not os.path.isdir(d): continue
     base=os.path.basename(d); lab,panel=base.rsplit("_",1)
     nf="2,000" if panel=="p2000" else "top-666"
@@ -26,8 +26,8 @@ for d in sorted(glob.glob("/scratch/lag1e24/gene_baselines_ext_v2/*_p*")):
             cell_type=r["cell_type"], n_ctrl=r["n_ctrl"], pearson=r["pearson_delta"],
             spearman=r["spearman_delta"], sign10=r.get("sign_agree_top10.0pct",np.nan),
             sign_all=r.get("sign_agree_all",np.nan)))
-GM=[("kang","2,000","/scratch/lag1e24/emb3way/kang_lognorm_fullgene/kang_lognorm_fullgene_gene_external_per_celltype.csv")]
-for p in glob.glob("/scratch/lag1e24/gene_model_ext_v2/*_p*/*_per_celltype.csv"):
+GM=[("kang","2,000","/iridisfs/ddnb/Luke/scFMs/cxp_state/experiments/cxp/eval_2026_12/meta/embeddings_2026_12/emb3way/kang_lognorm_fullgene/kang_lognorm_fullgene_gene_external_per_celltype.csv")]
+for p in glob.glob("/iridisfs/ddnb/Luke/scFMs/cxp_state/experiments/cxp/eval_2026_12/eval_external/gene/gene_model_ext_v2/*_p*/*_per_celltype.csv"):
     base=os.path.basename(os.path.dirname(p)); lab,panel=base.rsplit("_",1)
     GM.append((lab, "2,000" if panel=="p2000" else "top-666", p))
 for lab,nf,p in GM:
